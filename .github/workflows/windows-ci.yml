@@ -55,3 +55,45 @@ jobs:
           path: build/windows/x64/runner/Release/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Install rclone
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: choco install rclone -y --no-progress
+
+      - name: Package and publish Windows release to Cloudflare R2
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          RCLONE_CONFIG_R2_ACL: private
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:R2_PUBLIC_URL)) {
+            throw 'R2_PUBLIC_URL secret is missing.'
+          }
+
+          $releaseDir = Join-Path $env:GITHUB_WORKSPACE 'build/windows/x64/runner/Release'
+          $packageDir = Join-Path $env:RUNNER_TEMP 'ytgrab-r2-release'
+          $zipPath = Join-Path $packageDir 'ytgrab-windows-x64-release.zip'
+          New-Item -ItemType Directory -Force -Path $packageDir | Out-Null
+
+          Compress-Archive -Path (Join-Path $releaseDir '*') -DestinationPath $zipPath -CompressionLevel Optimal -Force
+          $hash = (Get-FileHash -Algorithm SHA256 $zipPath).Hash.ToLowerInvariant()
+          $checksumPath = "$zipPath.sha256"
+          "$hash  ytgrab-windows-x64-release.zip" | Set-Content -Encoding ascii $checksumPath
+
+          rclone copyto $zipPath 'r2:winx-os/ytgrab-windows/ytgrab-windows-x64-release.zip' --s3-no-check-bucket
+          if ($LASTEXITCODE -ne 0) { throw 'R2 ZIP upload failed.' }
+
+          rclone copyto $checksumPath 'r2:winx-os/ytgrab-windows/ytgrab-windows-x64-release.zip.sha256' --s3-no-check-bucket
+          if ($LASTEXITCODE -ne 0) { throw 'R2 checksum upload failed.' }
+
+          $baseUrl = $env:R2_PUBLIC_URL.TrimEnd('/')
+          Write-Host "Published ZIP: $baseUrl/ytgrab-windows/ytgrab-windows-x64-release.zip"
+          Write-Host "Published SHA256: $hash"
