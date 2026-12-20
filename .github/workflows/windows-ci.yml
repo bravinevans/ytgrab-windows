@@ -88,10 +88,10 @@ jobs:
           $checksumPath = "$zipPath.sha256"
           "$hash  ytgrab-windows-x64-release.zip" | Set-Content -Encoding ascii $checksumPath
 
-          rclone copyto $zipPath 'r2:winx-os/ytgrab-windows/ytgrab-windows-x64-release.zip' --s3-no-check-bucket
+          rclone copyto $zipPath 'r2:ytgrab-releases/ytgrab-windows/ytgrab-windows-x64-release.zip' --s3-no-check-bucket
           if ($LASTEXITCODE -ne 0) { throw 'R2 ZIP upload failed.' }
 
-          rclone copyto $checksumPath 'r2:winx-os/ytgrab-windows/ytgrab-windows-x64-release.zip.sha256' --s3-no-check-bucket
+          rclone copyto $checksumPath 'r2:ytgrab-releases/ytgrab-windows/ytgrab-windows-x64-release.zip.sha256' --s3-no-check-bucket
           if ($LASTEXITCODE -ne 0) { throw 'R2 checksum upload failed.' }
 
           $baseUrl = $env:R2_PUBLIC_URL.TrimEnd('/')
