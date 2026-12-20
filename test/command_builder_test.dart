@@ -23,6 +23,7 @@ void main() {
       expect(command.arguments, contains('0'));
       expect(command.arguments, contains('--add-metadata'));
       expect(command.arguments, contains('--download-archive'));
+      expect(command.arguments, isNot(contains('--ignore-errors')));
     });
 
     test('builds a playlist command with the configured limit', () {
@@ -36,6 +37,7 @@ void main() {
       expect(command.arguments, contains('--playlist-end'));
       expect(command.arguments, contains('30'));
       expect(command.arguments, isNot(contains('--no-playlist')));
+      expect(command.arguments, isNot(contains('--ignore-errors')));
     });
 
     test('zero means unlimited playlist items', () {
