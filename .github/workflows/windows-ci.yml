@@ -39,3 +39,11 @@ jobs:
 
       - name: Build Windows release
         run: flutter build windows --release
+
+      - name: Upload Windows release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ytgrab-windows-x64-release
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 14
