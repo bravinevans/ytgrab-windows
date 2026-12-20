@@ -71,6 +71,26 @@ void main() {
       expect(manager.isRunning, isFalse);
     });
 
+    test('tolerates malformed UTF-8 from the child process', () async {
+      final events = <String>[];
+
+      final result = await manager.run(
+        executablePath: dartExecutable,
+        command: command('malformed'),
+        onProgress: (progress) => events.add(progress.message),
+      );
+
+      expect(result.succeeded, isTrue);
+      expect(
+        events.any((message) => message.contains('42.5%')),
+        isTrue,
+      );
+      expect(
+        events.any((message) => message.contains('fixture warning')),
+        isTrue,
+      );
+    });
+
     test('reports a non-zero process exit', () async {
       final result = await manager.run(
         executablePath: dartExecutable,
