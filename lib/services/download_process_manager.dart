@@ -80,7 +80,7 @@ class DownloadProcessManager {
     void Function(DownloadProgress progress) onProgress,
   ) async {
     await for (final line in stream
-        .transform(utf8.decoder)
+        .transform(const Utf8Decoder(allowMalformed: true))
         .transform(const LineSplitter())) {
       if (line.trim().isNotEmpty) {
         onProgress(_parser.parse(line));
