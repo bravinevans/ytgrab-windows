@@ -40,6 +40,10 @@ jobs:
       - name: Build Windows release
         run: flutter build windows --release
 
+      - name: Bundle and verify runtime tools
+        shell: pwsh
+        run: ./tool/bundle_windows_runtime.ps1
+
       - name: Upload Windows release artifact
         uses: actions/upload-artifact@v4
         with:
