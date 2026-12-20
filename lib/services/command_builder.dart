@@ -37,10 +37,12 @@ class DownloadCommandBuilder {
       );
     }
 
+    // Do not use --ignore-errors here. It can make yt-dlp exit
+    // successfully even when FFmpeg post-processing fails, causing the UI
+    // to mark an incomplete MP3/MP4 conversion as completed.
     final arguments = <String>[
       '--newline',
       '--progress',
-      '--ignore-errors',
     ];
 
     final mode = _resolveMode(classified, settings.mode);
