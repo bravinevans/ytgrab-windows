@@ -15,9 +15,9 @@ YtGrab is a Flutter desktop interface for downloading media through [yt-dlp](htt
 
 URL recognition does not guarantee that every item on a platform is downloadable. Actual availability depends on yt-dlp's extractors, the source website, and any access restrictions.
 
-## Runtime requirements
+## Runtime tools
 
-YtGrab currently expects all three tools:
+YtGrab requires three tools:
 
 - `yt-dlp` — media extraction and download.
 - `ffmpeg` — audio conversion and media merging.
@@ -25,7 +25,14 @@ YtGrab currently expects all three tools:
 
 The resolver checks a `tools/` directory beside the running application first, then searches the system `PATH`.
 
-On Windows, the bundled layout is:
+### Windows portable build
+
+The Windows CI workflow downloads and checksum-verifies these pinned runtime builds, then places them beside the app:
+
+- yt-dlp 2026.12.12 — official Windows x64 executable.
+- FFmpeg 9.1, BtbN `win64-lgpl-shared` build from December 18, 2026. The bundle contains `ffmpeg.exe`, `ffprobe.exe`, and the required FFmpeg DLLs.
+
+The resulting portable folder has this layout:
 
 ```text
 YtGrab/
@@ -34,15 +41,37 @@ YtGrab/
     yt-dlp.exe
     ffmpeg.exe
     ffprobe.exe
+    *.dll
+  licenses/
+    yt-dlp-LICENSE.txt
+    yt-dlp-THIRD_PARTY_LICENSES.txt
+    FFmpeg-LGPLv3.txt
+    FFmpeg-GPLv3.txt
+    FFmpeg-Builds-MIT.txt
+    FFmpeg-buildconf.txt
+  THIRD_PARTY_NOTICES.txt
 ```
 
-On Linux, use the same layout with executable files named `yt-dlp`, `ffmpeg`, and `ffprobe` (without the `.exe` suffix).
+Download the `ytgrab-windows-x64-release` artifact from the latest successful [Windows CI run](https://github.com/bravinevans/ytgrab-windows/actions/workflows/windows-ci.yml). Extract the artifact and launch `ytgrab.exe`. This is a portable folder, not an installer; it does not create Start Menu shortcuts or an uninstaller.
 
-**The current Windows CI build compiles the Flutter application but does not yet bundle these runtime tools.** A Windows build artifact is a development/test build until the runtime tools and their redistribution notices are packaged with it.
+The bundled FFmpeg build targets Windows 10 22H2 or later and requires the Windows Universal C Runtime. The official yt-dlp Windows executable also requires Windows 10 or later.
 
-### Third-party licensing
+### Linux
 
-Check the licenses and redistribution terms for the exact binaries shipped with each release. yt-dlp's license depends on the release format: its official PyInstaller executables include GPLv3+-licensed components, while other distribution formats have different contents. FFmpeg is generally LGPL 2.1+ but can become GPL-licensed when optional GPL components are enabled. See the upstream [yt-dlp licensing notes](https://github.com/yt-dlp/yt-dlp#licensing), [yt-dlp third-party licenses](https://github.com/yt-dlp/yt-dlp/blob/master/THIRD_PARTY_LICENSES.txt), and [FFmpeg legal considerations](https://www.ffmpeg.org/legal.html).
+On Linux, place executable files named `yt-dlp`, `ffmpeg`, and `ffprobe` in a `tools/` directory beside the app, or make them available on `PATH`.
+
+## Third-party licensing and sources
+
+The bundled yt-dlp executable is from the official yt-dlp release. yt-dlp itself is released under the Unlicense; the executable also contains third-party components with their own licenses. Their license texts are included in the package.
+
+The bundled FFmpeg is the `lgpl-shared` variant, not the GPL variant. Its build recipe enables LGPL version 3 and excludes GPL-only dependencies. The package includes the FFmpeg LGPLv3 license, the build-script MIT license, the exact FFmpeg build configuration, and source links for the corresponding FFmpeg and build-recipe revisions. Review `THIRD_PARTY_NOTICES.txt` and the files in `licenses/` before redistributing the bundle.
+
+Upstream references:
+
+- [yt-dlp releases and licensing](https://github.com/yt-dlp/yt-dlp/releases)
+- [yt-dlp third-party license notices](https://github.com/yt-dlp/yt-dlp/blob/master/THIRD_PARTY_LICENSES.txt)
+- [FFmpeg legal considerations](https://www.ffmpeg.org/legal.html)
+- [BtbN FFmpeg build variants and source scripts](https://github.com/FFmpeg-Builds/FFmpeg-Builds)
 
 ## Development
 
@@ -83,4 +112,4 @@ Build a Windows release:
 flutter build windows --release
 ```
 
-The Windows CI workflow runs analysis, the test suite, and a native Windows release build on pushes and pull requests to `main`. Successful builds are uploaded as workflow artifacts for 14 days.
+The Windows CI workflow runs analysis, tests, the native Windows release build, and the runtime bundler/smoke tests on pushes and pull requests to `main`. Successful portable builds are uploaded as workflow artifacts for 14 days.
