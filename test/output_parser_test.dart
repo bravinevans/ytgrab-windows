@@ -20,8 +20,29 @@ void main() {
     test('parses 100 percent completion', () {
       final result = parser.parse('[download] 100% of 10.00MiB');
 
-      expect(result.status, DownloadStatus.downloading);
+      expect(result.status, DownloadStatus.finished);
       expect(result.percentage, 100);
+    });
+
+    test('includes transfer speed and ETA in progress message', () {
+      final result = parser.parse(
+        '[download] 42.5% of 10.00MiB at 1.23MiB/s ETA 00:04',
+      );
+
+      expect(result.status, DownloadStatus.downloading);
+      expect(result.percentage, 42.5);
+      expect(result.message, contains('1.23MiB/s'));
+      expect(result.message, contains('ETA 00:04'));
+    });
+
+    test('parses 100 percent with final transfer details', () {
+      final result = parser.parse(
+        '[download] 100% of 10.00MiB at 2.00MiB/s',
+      );
+
+      expect(result.status, DownloadStatus.finished);
+      expect(result.percentage, 100);
+      expect(result.message, contains('2.00MiB/s'));
     });
 
     test('parses playlist item count', () {
