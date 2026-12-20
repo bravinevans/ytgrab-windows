@@ -4,6 +4,12 @@ class YtDlpOutputParser {
   static final _percentagePattern =
       RegExp(r'\[download\]\s+(\d+(?:\.\d+)?)%');
 
+  static final _speedPattern =
+      RegExp(r'\bat\s+([0-9]+(?:\.[0-9]+)?\s*[A-Za-z]+/s)\b');
+
+  static final _etaPattern =
+      RegExp(r'\bETA\s+(\d{1,2}:\d{2}(?::\d{2})?)', caseSensitive: false);
+
   static final _itemPattern = RegExp(
     r'Downloading item (\d+) of (\d+)',
     caseSensitive: false,
@@ -32,11 +38,29 @@ class YtDlpOutputParser {
     final percentageMatch = _percentagePattern.firstMatch(trimmed);
     if (percentageMatch != null) {
       final percentage = double.parse(percentageMatch.group(1)!);
+      final details = <String>[];
+
+      final speedMatch = _speedPattern.firstMatch(trimmed);
+      if (speedMatch != null) {
+        details.add(speedMatch.group(1)!.replaceAll(RegExp(r'\s+'), ''));
+      }
+
+      final etaMatch = _etaPattern.firstMatch(trimmed);
+      if (etaMatch != null) {
+        details.add('ETA ${etaMatch.group(1)}');
+      }
+
+      final isComplete = percentage >= 100;
+      final label = isComplete
+          ? 'Downloaded'
+          : 'Downloading ${percentage.toStringAsFixed(1)}%';
 
       return DownloadProgress(
-        status: DownloadStatus.downloading,
+        status: isComplete
+            ? DownloadStatus.finished
+            : DownloadStatus.downloading,
         percentage: percentage.clamp(0, 100).toDouble(),
-        message: 'Downloading ${percentage.toStringAsFixed(1)}%',
+        message: [label, ...details].join(' · '),
       );
     }
 
@@ -77,14 +101,6 @@ class YtDlpOutputParser {
       return DownloadProgress(
         status: DownloadStatus.error,
         message: trimmed,
-      );
-    }
-
-    if (trimmed.startsWith('[download] 100%')) {
-      return const DownloadProgress(
-        status: DownloadStatus.finished,
-        percentage: 100,
-        message: 'Download complete',
       );
     }
 
